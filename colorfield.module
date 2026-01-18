@@ -1,0 +1,172 @@
+<?php
+
+/**
+ * @file
+ * Colorfield module scaffold.
+ */
+
+/**
+ * Implements hook_field_info().
+ */
+function colorfield_field_info() {
+  return array(
+    'colorfield' => array(
+      'label' => t('Color Field'),
+      'description' => t('Stores a hex color value (e.g., #abcdef).'),
+      'default_widget' => 'colorfield_widget',
+      'default_formatter' => 'colorfield_swatch',
+    ),
+  );
+}
+
+/**
+ * Implements hook_field_schema().
+ */
+function colorfield_field_schema($field) {
+  return array(
+    'columns' => array(
+      'value' => array(
+        'type' => 'varchar',
+        'length' => 7,
+        'not null' => FALSE,
+      ),
+    ),
+    'indexes' => array(),
+  );
+}
+
+/**
+ * Implements hook_field_is_empty().
+ */
+function colorfield_field_is_empty($item, $field) {
+  $val = isset($item['value']) ? trim($item['value']) : '';
+  return $val === '';
+}
+
+/**
+ * Implements hook_field_widget_info().
+ */
+function colorfield_field_widget_info() {
+  return array(
+    'colorfield_widget' => array(
+      'label' => t('Color picker'),
+      'field types' => array('colorfield'),
+    ),
+  );
+}
+
+/**
+ * Implements hook_field_widget_form().
+ */
+function colorfield_field_widget_form($form, &$form_state, $field, $instance, $langcode, $items, $delta, $element) {
+  $value = isset($items[$delta]['value']) ? $items[$delta]['value'] : '';
+  $textfield_id = function_exists('backdrop_html_id') ? backdrop_html_id('colorfield-input-' . $delta) : 'colorfield-input-' . $delta;
+  $picker_id = function_exists('backdrop_html_id') ? backdrop_html_id('colorfield-picker-' . $delta) : 'colorfield-picker-' . $delta;
+  $picker_value = $value ?: '#ffffff';
+
+  $element['value'] = array(
+    '#type' => 'textfield',
+    '#title' => $element['#title'],
+    '#default_value' => $value,
+    '#size' => 7,
+    '#maxlength' => 7,
+    '#description' => isset($element['#description']) ? $element['#description'] : '',
+    '#prefix' => '<div class="colorfield-row">',
+    '#attributes' => array(
+      'id' => $textfield_id,
+      'placeholder' => '#rrggbb',
+      'pattern' => '#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})',
+      'inputmode' => 'text',
+      'class' => array('colorfield-input'),
+    ),
+    '#element_validate' => array('colorfield_element_validate'),
+    '#suffix' => '<input type="color" id="' . $picker_id . '" class="colorfield-picker" value="' . check_plain($picker_value) . '" /></div>',
+  );
+
+  // Attach assets for layout and sync behavior.
+  $asset_path = backdrop_get_path('module', 'colorfield');
+  $element['value']['#attached']['css'][] = $asset_path . '/colorfield.css';
+  $element['value']['#attached']['js'][] = array(
+    'data' => $asset_path . '/colorfield.js',
+    'scope' => 'footer',
+    'type' => 'file',
+    'group' => JS_DEFAULT,
+    'weight' => 5,
+  );
+
+  return $element;
+}
+
+/**
+ * Element validate: normalize hex colors.
+ */
+function colorfield_element_validate($element, &$form_state, $form) {
+  $normalized = colorfield_normalize($element['#value'], $error);
+  if ($error) {
+    form_error($element, $error);
+    return;
+  }
+  form_set_value($element, $normalized, $form_state);
+}
+
+/**
+ * Implements hook_field_formatter_info().
+ */
+function colorfield_field_formatter_info() {
+  return array(
+    'colorfield_swatch' => array(
+      'label' => t('Color swatch'),
+      'field types' => array('colorfield'),
+    ),
+    'colorfield_text' => array(
+      'label' => t('Hex text'),
+      'field types' => array('colorfield'),
+    ),
+  );
+}
+
+/**
+ * Implements hook_field_formatter_view().
+ */
+function colorfield_field_formatter_view($entity_type, $entity, $field, $instance, $langcode, $items, $display) {
+  $elements = array();
+  foreach ($items as $delta => $item) {
+    $color = colorfield_normalize(isset($item['value']) ? $item['value'] : '', $error);
+    if (!$color) {
+      continue;
+    }
+
+    if ($display['type'] === 'colorfield_text') {
+      $elements[$delta] = array('#markup' => check_plain($color));
+      continue;
+    }
+
+    $elements[$delta] = array(
+      '#type' => 'markup',
+      '#markup' => '<span class="colorfield-swatch" style="display:inline-block;width:20px;height:20px;border:1px solid #ccc;background:' . check_plain($color) . ';"></span> ' . check_plain($color),
+    );
+  }
+  return $elements;
+}
+
+/**
+ * Normalize a hex color; returns NULL on empty; sets $error on invalid.
+ */
+function colorfield_normalize($value, &$error = NULL) {
+  $error = NULL;
+  $value = trim((string) $value);
+  if ($value === '') {
+    return NULL;
+  }
+  if ($value[0] !== '#') {
+    $value = '#' . $value;
+  }
+  if (preg_match('/^#([0-9a-fA-F]{3})$/', $value, $m)) {
+    $value = '#' . $m[1][0] . $m[1][0] . $m[1][1] . $m[1][1] . $m[1][2] . $m[1][2];
+  }
+  if (!preg_match('/^#([0-9a-fA-F]{6})$/', $value)) {
+    $error = t('Please enter a valid hex color like #cccccc.');
+    return NULL;
+  }
+  return strtolower($value);
+}

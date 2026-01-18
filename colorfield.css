@@ -1,0 +1,23 @@
+.colorfield-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.colorfield-row .colorfield-input {
+    max-width: 120px;
+    height: 34px;
+    padding: 6px 8px;
+    box-sizing: border-box;
+}
+
+.colorfield-row .colorfield-picker {
+    width: 44px;
+    height: 34px;
+    padding: 0;
+    margin-top: 25px;
+    line-height: 1;
+    border: 1px solid #ccc;
+    box-sizing: border-box;
+}

@@ -1,0 +1,7 @@
+name = Color Field
+description = Provides color field utilities.
+type = module
+package = Custom
+backdrop = 1.x
+maintainers[alan_mels] = Alan Mels
+maintainers_wanted = TRUE
